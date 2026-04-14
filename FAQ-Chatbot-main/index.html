@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>मराठी PDF वाचक - प्रा. मनीष भाटिया</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';</script>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Baloo 2',sans-serif;}
+body{background:#060918;color:#EEE8DF;min-height:100vh;}
+
+.hdr{background:linear-gradient(135deg,#FF6B00,#FF9933);padding:12px 16px;position:sticky;top:0;z-index:100;box-shadow:0 3px 15px rgba(255,107,0,.4);}
+.hdr-inner{max-width:1400px;margin:0 auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.hdr-logo{width:40px;height:40px;border-radius:50%;background:rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.hdr-title h1{font-size:15px;color:#fff;line-height:1.2;}
+.badge{background:rgba(0,0,0,.2);color:#fff;padding:3px 10px;border-radius:20px;font-size:11px;}
+.tts-badge{background:rgba(0,200,0,.3);color:#fff;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;}
+
+.wrap{max-width:1400px;margin:0 auto;padding:12px;}
+.grid{display:grid;grid-template-columns:1fr 340px;gap:12px;}
+@media(max-width:800px){.grid{grid-template-columns:1fr;}}
+
+.card{background:#0D1228;border-radius:12px;border:1px solid rgba(255,153,51,.2);overflow:hidden;}
+.card-hd{padding:10px 14px;background:#131a35;border-bottom:1px solid rgba(255,153,51,.2);display:flex;justify-content:space-between;align-items:center;font-size:13px;flex-wrap:wrap;gap:6px;}
+
+/* UPLOAD */
+.upload-zone{border:2px dashed #FF6B00;border-radius:12px;padding:22px;text-align:center;cursor:pointer;margin-bottom:12px;transition:background .2s;touch-action:manipulation;}
+.upload-zone:hover,.upload-zone.drag{background:#131a35;}
+.upload-zone h3{font-size:15px;margin:6px 0 4px;color:#FF9933;}
+.upload-zone p{font-size:13px;color:#888;}
+
+/* PDF */
+.canvas-wrap{background:#fff;border-radius:8px;max-height:480px;overflow-y:auto;}
+#pdfCanvas{width:100%;display:block;}
+.page-nav{display:flex;gap:6px;padding:8px 0;flex-wrap:wrap;align-items:center;}
+.nav-btn{background:#FF6B00;border:none;color:#06081A;padding:7px 14px;border-radius:6px;font-weight:700;cursor:pointer;touch-action:manipulation;font-size:13px;}
+.nav-btn:active{opacity:.8;}
+
+/* TEXT */
+.textbox{background:#06081A;border-radius:8px;padding:10px;max-height:200px;overflow-y:auto;font-size:15px;line-height:2.1;margin-top:8px;border:1px solid #1E2340;}
+.w{padding:0 2px;border-radius:2px;}
+.w.now{background:#FF9933;color:#06081A;font-weight:700;}
+.w.done{color:#333;}
+
+.read-prog{height:5px;background:#1E2340;border-radius:5px;margin:8px 0;}
+.read-fill{height:100%;background:linear-gradient(90deg,#FF6B00,#FF9933);width:0%;border-radius:5px;transition:width .3s;}
+
+/* CONTROLS */
+.ctrl{position:sticky;top:68px;}
+.teacher-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid rgba(255,153,51,.2);}
+.avatar{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#FF6B00,#FF9933);display:flex;align-items:center;justify-content:center;font-size:22px;position:relative;flex-shrink:0;}
+.speak-dot{width:10px;height:10px;border-radius:50%;background:#333;position:absolute;bottom:1px;right:1px;border:2px solid #0D1228;transition:background .3s;}
+.speak-dot.on{background:#4CAF50;box-shadow:0 0 6px #4CAF50;animation:sdpulse 1s infinite;}
+@keyframes sdpulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* NOW READING */
+.now-rdg{margin:10px 14px;padding:10px 12px;background:#06081A;border-left:4px solid #4CAF50;border-radius:0 8px 8px 0;}
+#nrWord{font-size:15px;color:#FF9933;font-weight:700;min-height:32px;line-height:1.5;word-break:break-word;}
+#nrInfo{font-size:11px;color:#7A7F9A;margin-top:3px;}
+
+/* TTS MODE SELECTOR */
+.tts-mode{margin:0 14px 8px;padding:10px 12px;background:#131a35;border-radius:8px;border:1px solid rgba(255,153,51,.2);}
+.tts-mode-lbl{font-size:11px;color:#7A7F9A;margin-bottom:6px;}
+.tts-mode-btns{display:flex;gap:5px;}
+.tmode-btn{flex:1;padding:8px 4px;border:1px solid rgba(255,153,51,.3);background:transparent;color:#aaa;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;touch-action:manipulation;text-align:center;}
+.tmode-btn.on{background:#FF9933;border-color:#FF9933;color:#06081A;}
+.tmode-btn:active{opacity:.8;}
+
+/* LANG SELECT */
+.lang-row{margin:0 14px 8px;display:flex;gap:6px;}
+.lang-btn{flex:1;padding:8px;border:1px solid rgba(255,153,51,.3);background:transparent;color:#aaa;border-radius:6px;cursor:pointer;font-size:12px;font-weight:700;touch-action:manipulation;text-align:center;}
+.lang-btn.on{background:#138808;border-color:#138808;color:#fff;}
+.lang-btn:active{opacity:.8;}
+
+/* VOICE SELECT (for SpeechSynthesis fallback) */
+#voiceWrap{margin:0 14px 6px;display:none;}
+select{width:100%;padding:8px;background:#06081A;border:1px solid rgba(255,153,51,.2);color:#EEE8DF;border-radius:6px;font-size:13px;}
+
+/* MAIN BTN */
+.main-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 28px);margin:8px 14px;padding:15px;border:none;border-radius:8px;background:#4CAF50;color:#fff;font-size:18px;font-weight:800;cursor:pointer;touch-action:manipulation;transition:background .2s;}
+.main-btn.on{background:#e53935;}
+.main-btn:active{opacity:.85;}
+
+/* BTN GRID */
+.btn-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:0 14px 8px;}
+.gbtn{padding:10px 4px;border:none;border-radius:6px;font-weight:700;cursor:pointer;touch-action:manipulation;font-size:12px;}
+.gbtn:active{opacity:.75;}
+.gb-blue{background:#1976D2;color:#fff;}
+.gb-orange{background:#FF6B00;color:#06081A;}
+.gb-red{background:#e53935;color:#fff;}
+.gb-green{background:#4CAF50;color:#fff;}
+
+/* SPEED */
+.sec-lbl{padding:0 14px 4px;font-size:10px;color:#7A7F9A;text-transform:uppercase;letter-spacing:.5px;}
+.spd-row{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:0 14px 10px;}
+.sbtn{padding:8px 2px;border:1px solid rgba(255,153,51,.2);background:transparent;color:#EEE8DF;border-radius:6px;cursor:pointer;touch-action:manipulation;font-size:12px;}
+.sbtn.on{background:#FF9933;color:#06081A;font-weight:700;border-color:#FF9933;}
+
+/* VOLUME */
+.vol-row{padding:0 14px 8px;display:flex;align-items:center;gap:8px;}
+.vol-row label{font-size:12px;color:#7A7F9A;white-space:nowrap;}
+.vol-row input[type=range]{flex:1;accent-color:#FF9933;}
+#volVal{font-size:12px;color:#FF9933;width:28px;text-align:right;}
+
+/* TOGGLE */
+.tog-row{display:flex;align-items:center;justify-content:space-between;padding:7px 14px;border-top:1px solid rgba(255,153,51,.1);font-size:13px;}
+.switch{position:relative;display:inline-block;width:40px;height:20px;}
+.switch input{opacity:0;width:0;height:0;}
+.sw-sl{position:absolute;inset:0;background:#1E2340;border-radius:20px;cursor:pointer;border:1px solid rgba(255,153,51,.2);}
+.sw-sl:before{content:'';position:absolute;width:14px;height:14px;left:2px;bottom:1px;background:#555;border-radius:50%;transition:.2s;}
+input:checked+.sw-sl{background:#FF9933;}
+input:checked+.sw-sl:before{transform:translateX(20px);background:#06081A;}
+
+/* STATUS PILLS */
+.status-row{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;}
+.st-pill{background:#0D1228;border:1px solid rgba(255,153,51,.15);padding:5px 10px;border-radius:20px;font-size:11px;color:#888;}
+
+/* INFO BOXES */
+.info-box{margin:6px 14px;padding:9px 12px;border-radius:8px;font-size:12px;line-height:1.6;display:none;}
+.info-box.warn{background:rgba(255,107,0,.1);border:1px solid rgba(255,107,0,.4);color:#FF9933;}
+.info-box.err{background:rgba(229,57,53,.1);border:1px solid #e53935;color:#ff8a80;}
+.info-box.ok{background:rgba(76,175,80,.1);border:1px solid #4CAF50;color:#81C784;}
+
+/* OVERLAY */
+#ov{display:none;position:fixed;inset:0;background:rgba(6,9,24,.95);z-index:9999;align-items:center;justify-content:center;flex-direction:column;gap:14px;}
+#ov.show{display:flex;}
+.spin{width:44px;height:44px;border:4px solid #FF6B00;border-top-color:transparent;border-radius:50%;animation:spin .9s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+#ovMsg{font-size:14px;color:#FF9933;}
+
+/* TOAST */
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(100px);background:#FF9933;color:#06081A;padding:11px 22px;border-radius:30px;font-weight:700;z-index:9999;transition:transform .3s;font-size:14px;max-width:88vw;text-align:center;pointer-events:none;}
+#toast.show{transform:translateX(-50%) translateY(0);}
+
+/* GALLERY */
+.gal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px;padding:10px;}
+.gal-item{background:#06081A;border-radius:6px;padding:5px;cursor:pointer;text-align:center;border:2px solid transparent;touch-action:manipulation;}
+.gal-item:hover,.gal-item.cur{border-color:#FF9933;}
+.gal-item img{width:100%;display:block;border-radius:3px;}
+.gal-item p{font-size:10px;color:#888;margin-top:2px;}
+
+/* PRELOAD INDICATOR */
+.preload-bar{height:3px;background:#1E2340;margin:0 14px 4px;border-radius:3px;}
+.preload-fill{height:100%;background:#138808;width:0%;border-radius:3px;transition:width .2s;}
+</style>
+</head>
+<body>
+
+<div id="ov"><div class="spin"></div><p id="ovMsg">लोड होत आहे...</p></div>
+<div id="toast"></div>
+
+<div class="hdr">
+  <div class="hdr-inner">
+    <div class="hdr-logo">📚</div>
+    <div class="hdr-title"><h1>प्रा. मनीष भाटिया<br>मराठी PDF वाचक</h1></div>
+    <span class="tts-badge" id="ttsBadge">🌐 Google TTS</span>
+    <span class="badge" id="badgePage">📄 —</span>
+    <span class="badge" id="badgeChunk">📦 —</span>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="status-row">
+    <div class="st-pill" id="s1">⏳ शुरू...</div>
+    <div class="st-pill" id="s2">📤 PDF नाही</div>
+    <div class="st-pill" id="s3">⏹ थांबले</div>
+    <div class="st-pill" id="s4">📡 —</div>
+  </div>
+
+  <div class="grid">
+    <!-- LEFT -->
+    <div>
+      <div class="upload-zone" id="uploadZone">
+        <div style="font-size:36px;">📄</div>
+        <h3>PDF अपलोड करा</h3>
+        <p>क्लिक करा किंवा ड्रॅग करा</p>
+        <input type="file" id="pdfInput" accept=".pdf" style="display:none">
+      </div>
+
+      <div class="read-prog"><div class="read-fill" id="readFill"></div></div>
+
+      <div class="card" id="pdfCard" style="display:none">
+        <div class="card-hd">
+          <span>📖 पेज <span id="pgN">1</span>/<span id="pgT">0</span></span>
+          <div style="display:flex;gap:5px">
+            <button class="nav-btn" onclick="zoomIn()">＋</button>
+            <button class="nav-btn" onclick="zoomOut()">－</button>
+          </div>
+        </div>
+        <div style="padding:8px 12px">
+          <div class="page-nav">
+            <button class="nav-btn" onclick="prevPage()">◀ मागील</button>
+            <button class="nav-btn" onclick="nextPage()">पुढील ▶</button>
+            <input id="pageInput" type="number" min="1" style="width:52px;padding:6px;background:#131a35;border:1px solid rgba(255,153,51,.2);color:#EEE8DF;border-radius:5px;font-size:13px;text-align:center;">
+            <button class="nav-btn" onclick="goToPage()">जा</button>
+          </div>
+          <div class="canvas-wrap"><canvas id="pdfCanvas"></canvas></div>
+          <div class="textbox"><div id="textContent" style="color:#555;font-size:13px;">मजकूर येथे दिसेल...</div></div>
+        </div>
+      </div>
+
+      <!-- Gallery -->
+      <div class="card" id="galCard" style="display:none;margin-top:10px">
+        <div class="card-hd"><span>📸 सर्व पेजेस</span></div>
+        <div class="gal-grid" id="galGrid"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="card ctrl">
+      <div class="teacher-row">
+        <div class="avatar">👨‍🏫<div class="speak-dot" id="speakDot"></div></div>
+        <div>
+          <div style="color:#FF9933;font-weight:700;font-size:15px;">प्रा. मनीष भाटिया</div>
+          <div id="tVoice" style="font-size:11px;color:#7A7F9A;">Google TTS तयार</div>
+        </div>
+      </div>
+
+      <!-- TTS MODE -->
+      <div class="tts-mode">
+        <div class="tts-mode-lbl">🔊 TTS Engine निवडा:</div>
+        <div class="tts-mode-btns">
+          <button class="tmode-btn on" id="tmode-google" onclick="setTTSMode('google')">🌐 Google TTS<br><span style="font-size:10px">(सर्वत्र चालतो)</span></button>
+          <button class="tmode-btn" id="tmode-browser" onclick="setTTSMode('browser')">🔈 Browser TTS<br><span style="font-size:10px">(built-in)</span></button>
+        </div>
+      </div>
+
+      <!-- LANGUAGE -->
+      <div style="padding:0 14px 4px;font-size:11px;color:#7A7F9A;">🌍 भाषा / Language:</div>
+      <div class="lang-row">
+        <button class="lang-btn on" id="lang-hi" onclick="setLang('hi')">हिंदी<br><span style="font-size:10px">hi</span></button>
+        <button class="lang-btn" id="lang-mr" onclick="setLang('mr')">मराठी<br><span style="font-size:10px">mr</span></button>
+        <button class="lang-btn" id="lang-en" onclick="setLang('en')">English<br><span style="font-size:10px">en</span></button>
+      </div>
+
+      <!-- Voice select (fallback) -->
+      <div id="voiceWrap">
+        <div style="padding:0 14px 4px;font-size:11px;color:#7A7F9A;">Browser आवाज:</div>
+        <select id="voiceSel" onchange="onVoiceChange()"><option value="-1">लोड होत आहे...</option></select>
+      </div>
+
+      <!-- Preload indicator -->
+      <div style="padding:2px 14px 0;font-size:10px;color:#7A7F9A;" id="preloadLbl"></div>
+      <div class="preload-bar"><div class="preload-fill" id="preloadFill"></div></div>
+
+      <!-- Now Reading -->
+      <div class="now-rdg">
+        <div style="color:#4CAF50;font-size:11px;margin-bottom:4px;">🔊 सध्या वाचतोय:</div>
+        <div id="nrWord">---</div>
+        <div id="nrInfo"></div>
+      </div>
+
+      <!-- MAIN BTN -->
+      <button class="main-btn" id="mainBtn" onclick="toggleReading()">
+        <span id="mainIcon">▶</span>
+        <span id="mainTxt">वाचायला सुरू करा</span>
+      </button>
+
+      <!-- CONTROLS -->
+      <div class="btn-grid">
+        <button class="gbtn gb-blue"   onclick="doChunk(-1)">⬅ मागील</button>
+        <button class="gbtn gb-orange" onclick="doChunk(+1)">पुढील ➡</button>
+        <button class="gbtn gb-green"  onclick="doReplay()">🔁 पुन्हा</button>
+        <button class="gbtn gb-red"    onclick="doStop()">⏹ थांबवा</button>
+        <button class="gbtn gb-blue"   onclick="prevPage()">◀ पेज</button>
+        <button class="gbtn gb-green"  onclick="nextPage()">पेज ▶</button>
+      </div>
+
+      <!-- SPEED -->
+      <div class="sec-lbl">⚡ गती (Google TTS)</div>
+      <div class="spd-row">
+        <button class="sbtn" data-rate="0.5" onclick="setSpeed(this)">0.5x🐢</button>
+        <button class="sbtn on" data-rate="0.75" onclick="setSpeed(this)">0.75x</button>
+        <button class="sbtn" data-rate="1.0" onclick="setSpeed(this)">1x⚡</button>
+        <button class="sbtn" data-rate="1.3" onclick="setSpeed(this)">1.3x🚀</button>
+      </div>
+
+      <!-- VOLUME -->
+      <div class="vol-row">
+        <label>🔊 Volume:</label>
+        <input type="range" id="volRange" min="0.1" max="2" step="0.1" value="1" oninput="setVol(this.value)">
+        <span id="volVal">1.0</span>
+      </div>
+
+      <!-- TOGGLES -->
+      <div class="tog-row">
+        <label>🔄 Auto पुढील पेज</label>
+        <label class="switch"><input type="checkbox" id="autoNext" checked><span class="sw-sl"></span></label>
+      </div>
+      <div class="tog-row">
+        <label>⏭ Chunk preload</label>
+        <label class="switch"><input type="checkbox" id="preloadToggle" checked><span class="sw-sl"></span></label>
+      </div>
+      <div class="tog-row">
+        <label>📜 Auto scroll</label>
+        <label class="switch"><input type="checkbox" id="autoScroll" checked><span class="sw-sl"></span></label>
+      </div>
+
+      <div class="info-box warn" id="infoWarn"></div>
+      <div class="info-box err"  id="infoErr"></div>
+      <div class="info-box ok"   id="infoOk"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+// ════════════════════════════════════════════════════════════
+//  ENGINE: Google Translate TTS (PRIMARY)
+//  Uses Audio() element with Google Translate TTS URL as src.
+//  Works on ALL browsers, ALL mobile devices, NO API key needed.
+//  Falls back to Web Speech API if Google TTS fails.
+//
+//  Google TTS URL format:
+//  https://translate.google.com/translate_tts
+//    ?ie=UTF-8&q=TEXT&tl=LANG&client=tw-ob
+//
+//  WHY THIS WORKS ON MOBILE:
+//  - Audio element doesn't have the Web Speech API bugs
+//  - No "synthesis-failed" errors
+//  - No 15-second Android freeze
+//  - Works on Samsung J2 Core, old Android, all browsers
+//  - No user gesture required for preloaded audio
+// ════════════════════════════════════════════════════════════
+
+const UA          = navigator.userAgent;
+const IS_MOBILE   = /Android|iPhone|iPad|iPod|Mobile/i.test(UA);
+const IS_ANDROID  = /Android/i.test(UA);
+
+document.getElementById('s4').textContent = IS_ANDROID ? '🤖 Android'
+  : /iPhone|iPad/.test(UA) ? '🍎 iOS' : '💻 Desktop';
+
+// ── STATE ──
+let pdfDoc     = null;
+let curPage    = 1;
+let totPages   = 0;
+let pageTexts  = {};
+let chunks     = [];
+let chunkIdx   = 0;
+let isReading  = false;
+let ttsMode    = 'google';   // 'google' | 'browser'
+let ttsLang    = 'hi';       // hi, mr, en
+let speechRate = 0.75;
+let volume     = 1.0;
+let zoom       = 1.4;
+
+// Browser TTS
+let ssVoices   = [];
+let selVoice   = null;
+
+// Google TTS Audio queue
+let currentAudio   = null;
+let preloadedAudio = null;  // next chunk pre-loaded
+let genId          = 0;     // prevents stale callbacks
+
+// ── GOOGLE TTS URL BUILDER ──
+// Uses Google Translate's TTS endpoint (unofficial but widely used)
+function googleTTSUrl(text, lang) {
+  // Encode text properly
+  const encoded = encodeURIComponent(text.substring(0, 200));
+  // client=tw-ob is the key parameter that makes this work
+  return `https://translate.google.com/translate_tts?ie=UTF-8&q=${encoded}&tl=${lang}&client=tw-ob&ttsspeed=${speechRate}`;
+}
+
+// ── MAKE AUDIO ELEMENT FROM GOOGLE TTS ──
+function makeGoogleAudio(text, lang) {
+  const url   = googleTTSUrl(text, lang);
+  const audio = new Audio();
+  audio.src    = url;
+  audio.volume = Math.min(volume, 1.0);
+  // Preload
+  audio.preload = 'auto';
+  audio.load();
+  return audio;
+}
+
+// ════════════════════════════════════════════════════════════
+//  CORE PLAY FUNCTION — Google TTS
+// ════════════════════════════════════════════════════════════
+function playGoogleChunk(idx, myGen) {
+  if (myGen !== genId || !isReading) return;
+  if (idx >= chunks.length) { onPageDone(); return; }
+
+  chunkIdx = idx;
+  const text = chunks[idx];
+
+  updateUI(idx, text);
+
+  // Stop current audio
+  if (currentAudio) {
+    currentAudio.pause();
+    currentAudio.src = '';
+    currentAudio = null;
+  }
+
+  // Use preloaded audio if it matches, else create new
+  let audio;
+  if (preloadedAudio && preloadedAudio._forIdx === idx && preloadedAudio._forLang === ttsLang) {
+    audio = preloadedAudio;
+    preloadedAudio = null;
+  } else {
+    audio = makeGoogleAudio(text, ttsLang);
+  }
+
+  audio.volume       = Math.min(volume, 1.0);
+  currentAudio       = audio;
+  const capturedGen  = myGen;
+  const capturedIdx  = idx;
+
+  audio.onplay = () => {
+    if (capturedGen !== genId) return;
+    document.getElementById('speakDot').classList.add('on');
+    setSt(3, '🔊 वाचत आहे...');
+    // Preload NEXT chunk while this one plays
+    schedulePreload(idx + 1);
+  };
+
+  audio.onended = () => {
+    if (capturedGen !== genId || !isReading) return;
+    document.getElementById('speakDot').classList.remove('on');
+    // Small gap for naturalness
+    setTimeout(() => playGoogleChunk(capturedIdx + 1, genId), 80);
+  };
+
+  audio.onerror = (e) => {
+    if (capturedGen !== genId) return;
+    document.getElementById('speakDot').classList.remove('on');
+    console.warn('Google TTS error on chunk', idx, e);
+    // Fallback: try browser TTS for this chunk
+    if (isReading) {
+      if (window.speechSynthesis) {
+        speakBrowserChunk(text, capturedIdx, capturedGen);
+      } else {
+        setTimeout(() => playGoogleChunk(capturedIdx + 1, genId), 200);
+      }
+    }
+  };
+
+  // Play — on mobile, first play must be inside user gesture
+  // We handle this by having the main button trigger it
+  try {
+    const playPromise = audio.play();
+    if (playPromise) {
+      playPromise.catch(err => {
+        console.warn('Audio play blocked:', err.name);
+        if (err.name === 'NotAllowedError') {
+          // User gesture required — show message
+          showWarn('📱 आवाजासाठी "वाचायला सुरू करा" बटण दाबा');
+          doStop();
+        } else if (capturedGen === genId && isReading) {
+          // Other error — skip chunk
+          setTimeout(() => playGoogleChunk(capturedIdx + 1, genId), 300);
+        }
+      });
+    }
+  } catch(ex) {
+    console.error('play() threw:', ex);
+    if (isReading) setTimeout(() => playGoogleChunk(capturedIdx + 1, genId), 300);
+  }
+}
+
+// ── PRELOAD NEXT CHUNK ──
+function schedulePreload(nextIdx) {
+  if (!document.getElementById('preloadToggle').checked) return;
+  if (nextIdx >= chunks.length) return;
+  // Cancel old preload
+  if (preloadedAudio) { preloadedAudio.src = ''; preloadedAudio = null; }
+  // Preload after 500ms (don't compete with current chunk's audio load)
+  setTimeout(() => {
+    if (nextIdx < chunks.length && isReading) {
+      preloadedAudio         = makeGoogleAudio(chunks[nextIdx], ttsLang);
+      preloadedAudio._forIdx  = nextIdx;
+      preloadedAudio._forLang = ttsLang;
+      document.getElementById('preloadLbl').textContent = '⏬ preload: chunk ' + (nextIdx+1);
+      document.getElementById('preloadFill').style.width = '60%';
+      preloadedAudio.oncanplaythrough = () => {
+        document.getElementById('preloadFill').style.width = '100%';
+        document.getElementById('preloadLbl').textContent = '✅ ready: chunk ' + (nextIdx+1);
+      };
+    }
+  }, 500);
+}
+
+// ════════════════════════════════════════════════════════════
+//  FALLBACK: Browser TTS (Web Speech API)
+//  Used when Google TTS fails for a chunk
+// ════════════════════════════════════════════════════════════
+let ssUtt = null;
+function speakBrowserChunk(text, idx, myGen) {
+  if (myGen !== genId || !isReading) return;
+  try {
+    window.speechSynthesis.cancel();
+    ssUtt = new SpeechSynthesisUtterance(text);
+    if (selVoice) { ssUtt.voice = selVoice; ssUtt.lang = selVoice.lang; }
+    else ssUtt.lang = ttsLang === 'hi' ? 'hi-IN' : ttsLang === 'mr' ? 'mr-IN' : 'en-US';
+    ssUtt.rate = speechRate;
+    ssUtt.volume = volume;
+    ssUtt.onend = () => {
+      if (myGen !== genId || !isReading) return;
+      setTimeout(() => {
+        if (ttsMode === 'google') playGoogleChunk(idx + 1, genId);
+        else playBrowserChunkFull(idx + 1, genId);
+      }, 80);
+    };
+    ssUtt.onerror = (e) => {
+      if (e.error === 'interrupted' || e.error === 'canceled') return;
+      if (myGen !== genId || !isReading) return;
+      setTimeout(() => {
+        if (ttsMode === 'google') playGoogleChunk(idx + 1, genId);
+        else playBrowserChunkFull(idx + 1, genId);
+      }, 200);
+    };
+    window.speechSynthesis.speak(ssUtt);
+  } catch(e) {
+    if (isReading) setTimeout(() => playGoogleChunk(idx + 1, genId), 300);
+  }
+}
+
+function playBrowserChunkFull(idx, myGen) {
+  if (myGen !== genId || !isReading) return;
+  if (idx >= chunks.length) { onPageDone(); return; }
+  chunkIdx = idx;
+  updateUI(idx, chunks[idx]);
+  speakBrowserChunk(chunks[idx], idx, myGen);
+}
+
+// ── UPDATE UI ──
+function updateUI(idx, text) {
+  document.getElementById('nrWord').textContent   = text;
+  document.getElementById('nrInfo').textContent   = 'भाग ' + (idx+1) + '/' + chunks.length + ' | पेज ' + curPage + '/' + totPages;
+  const pct = chunks.length > 1 ? (idx/(chunks.length-1))*100 : 100;
+  document.getElementById('readFill').style.width = pct + '%';
+  document.getElementById('badgeChunk').textContent = '📦 ' + (idx+1) + '/' + chunks.length;
+  highlightChunk(idx);
+}
+
+// ── PAGE DONE ──
+function onPageDone() {
+  document.getElementById('readFill').style.width = '100%';
+  document.getElementById('speakDot').classList.remove('on');
+  document.querySelectorAll('#textContent .w').forEach(s => s.className = 'w done');
+  document.getElementById('nrWord').textContent = '✅ पेज ' + curPage + ' पूर्ण!';
+
+  if (document.getElementById('autoNext').checked && curPage < totPages) {
+    toast('✅ पेज ' + curPage + ' → पुढील ' + (curPage+1));
+    curPage++;
+    renderPage(curPage).then(() => {
+      if (isReading) startPlayAt(0);
+    });
+  } else {
+    doStop();
+    toast(curPage >= totPages ? '🎉 संपूर्ण PDF पूर्ण!' : '✅ पेज ' + curPage + ' पूर्ण');
+  }
+}
+
+// ── START PLAY ──
+function startPlayAt(idx) {
+  chunkIdx = Math.max(0, Math.min(idx, chunks.length - 1));
+  const myGen = ++genId;
+  if (ttsMode === 'google') playGoogleChunk(chunkIdx, myGen);
+  else playBrowserChunkFull(chunkIdx, myGen);
+}
+
+// ── STOP ──
+function doStop() {
+  isReading = false;
+  genId++;  // invalidate all in-flight callbacks
+  if (currentAudio) { currentAudio.pause(); currentAudio.src = ''; currentAudio = null; }
+  if (preloadedAudio) { preloadedAudio.src = ''; preloadedAudio = null; }
+  try { window.speechSynthesis.cancel(); } catch(e) {}
+  document.getElementById('mainBtn').classList.remove('on');
+  document.getElementById('mainIcon').textContent = '▶';
+  document.getElementById('mainTxt').textContent  = 'वाचायला सुरू करा';
+  document.getElementById('speakDot').classList.remove('on');
+  setSt(3, '⏹ थांबले');
+}
+
+// ── TOGGLE ──
+window.toggleReading = function() {
+  if (!pdfDoc) { document.getElementById('pdfInput').click(); return; }
+  if (!chunks.length) { toast('या पेजवर मजकूर नाही'); return; }
+  if (isReading) {
+    doStop();
+  } else {
+    isReading = true;
+    document.getElementById('mainBtn').classList.add('on');
+    document.getElementById('mainIcon').textContent = '⏹';
+    document.getElementById('mainTxt').textContent  = 'थांबवा';
+    setSt(3, '🔊 वाचत आहे...');
+    startPlayAt(chunkIdx);
+  }
+};
+
+window.doStop = doStop;
+
+window.doChunk = function(delta) {
+  const newIdx = chunkIdx + delta;
+  if (newIdx < 0 || newIdx >= chunks.length) return;
+  const wasReading = isReading;
+  doStop();
+  chunkIdx = newIdx;
+  document.getElementById('nrWord').textContent = chunks[chunkIdx] || '—';
+  if (wasReading) { isReading = true; setBtnOn(); startPlayAt(chunkIdx); }
+};
+
+window.doReplay = function() {
+  const wasReading = isReading;
+  doStop();
+  if (wasReading) { isReading = true; setBtnOn(); startPlayAt(chunkIdx); }
+};
+
+function setBtnOn() {
+  document.getElementById('mainBtn').classList.add('on');
+  document.getElementById('mainIcon').textContent = '⏹';
+  document.getElementById('mainTxt').textContent  = 'थांबवा';
+  setSt(3, '🔊 वाचत आहे...');
+}
+
+// ── TTS MODE SWITCH ──
+window.setTTSMode = function(mode) {
+  ttsMode = mode;
+  ['google','browser'].forEach(m => {
+    document.getElementById('tmode-' + m).classList.toggle('on', m === mode);
+  });
+  document.getElementById('voiceWrap').style.display = mode === 'browser' ? 'block' : 'none';
+  document.getElementById('ttsBadge').textContent = mode === 'google' ? '🌐 Google TTS' : '🔈 Browser TTS';
+  document.getElementById('tVoice').textContent = mode === 'google'
+    ? '🌐 Google Translate TTS'
+    : (selVoice ? '🔈 ' + selVoice.name : '🔈 Browser default');
+  if (isReading) { const ci = chunkIdx; doStop(); isReading = true; setBtnOn(); startPlayAt(ci); }
+};
+
+// ── LANGUAGE ──
+window.setLang = function(lang) {
+  ttsLang = lang;
+  ['hi','mr','en'].forEach(l => {
+    document.getElementById('lang-' + l).classList.toggle('on', l === lang);
+  });
+  toast('भाषा: ' + (lang === 'hi' ? 'हिंदी' : lang === 'mr' ? 'मराठी' : 'English'));
+  if (isReading) { const ci = chunkIdx; doStop(); isReading = true; setBtnOn(); startPlayAt(ci); }
+};
+
+// ── SPEED / VOLUME ──
+window.setSpeed = function(btn) {
+  document.querySelectorAll('.sbtn').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  speechRate = parseFloat(btn.dataset.rate);
+  toast('गती: ' + speechRate + 'x');
+  if (isReading) { const ci = chunkIdx; doStop(); isReading = true; setBtnOn(); startPlayAt(ci); }
+};
+
+window.setVol = function(val) {
+  volume = parseFloat(val);
+  document.getElementById('volVal').textContent = parseFloat(val).toFixed(1);
+  if (currentAudio) currentAudio.volume = Math.min(volume, 1.0);
+};
+
+// ── BROWSER TTS VOICES (fallback mode) ──
+function loadSSVoices() {
+  if (!window.speechSynthesis) return;
+  let vs = speechSynthesis.getVoices();
+  if (!vs.length) return;
+  ssVoices = vs;
+  const sel = document.getElementById('voiceSel');
+  sel.innerHTML = '<option value="-1">-- डीफॉल्ट --</option>';
+  vs.forEach((v, i) => {
+    const o = document.createElement('option');
+    o.value = i;
+    const ind = /IN|^hi|^mr/i.test(v.lang);
+    o.textContent = (ind ? '★ ' : '') + v.name + ' (' + v.lang + ')';
+    sel.appendChild(o);
+  });
+  // Auto-pick
+  if (!selVoice) {
+    let best = vs.find(v => v.lang === 'mr-IN') || vs.find(v => v.lang === 'hi-IN')
+      || vs.find(v => /^hi/i.test(v.lang)) || vs.find(v => /IN/i.test(v.lang));
+    if (best) { selVoice = best; sel.value = vs.indexOf(best); }
+  }
+}
+if (window.speechSynthesis) {
+  window.speechSynthesis.onvoiceschanged = loadSSVoices;
+  loadSSVoices();
+  [400, 1000, 2500].forEach(d => setTimeout(loadSSVoices, d));
+}
+window.onVoiceChange = function() {
+  const i = parseInt(document.getElementById('voiceSel').value);
+  selVoice = (i >= 0 && ssVoices[i]) ? ssVoices[i] : null;
+};
+
+// ── PDF LOADING ──
+async function loadPDF(file) {
+  doStop();
+  showOv(true, 'PDF लोड होत आहे...');
+  setSt(2, '⏳ ' + file.name);
+  try {
+    const buf  = await readFileBuffer(file);
+    pdfDoc     = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+    totPages   = pdfDoc.numPages;
+    document.getElementById('pgT').textContent = totPages;
+
+    pageTexts = {};
+    for (let i = 1; i <= totPages; i++) {
+      showOv(true, 'पेज ' + i + '/' + totPages + ' प्रक्रिया...');
+      pageTexts[i] = await extractText(i);
+    }
+
+    document.getElementById('pdfCard').style.display = 'block';
+    document.getElementById('galCard').style.display = 'block';
+    curPage = 1;
+    await renderPage(1);
+    buildGallery();
+    showOv(false);
+    setSt(2, '✅ ' + file.name + ' (' + totPages + 'p)');
+    showOk('✅ PDF तयार — वाचायला सुरू करा दाबा');
+    toast('✅ PDF लोड झाली!');
+  } catch(err) {
+    showOv(false);
+    showErr('PDF त्रुटी: ' + err.message);
+    setSt(2, '❌ ' + err.message.substring(0, 30));
+  }
+}
+
+function readFileBuffer(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload  = e => res(e.target.result);
+    r.onerror = () => rej(new Error('File read failed'));
+    r.readAsArrayBuffer(file);
+  });
+}
+
+async function extractText(pn) {
+  try {
+    const page    = await pdfDoc.getPage(pn);
+    const ct      = await page.getTextContent();
+    let lines = [], lastY = null, line = '';
+    for (const item of ct.items) {
+      const y = Math.round(item.transform[5]);
+      if (lastY !== null && Math.abs(y - lastY) > 5) {
+        if (line.trim()) lines.push(line.trim());
+        line = '';
+      }
+      line += item.str + ' ';
+      lastY = y;
+    }
+    if (line.trim()) lines.push(line.trim());
+    // Sanitize
+    return lines
+      .map(l => l.replace(/[\u200B-\u200F\u00AD\uFEFF]/g, '')
+                  .replace(/[|*{}\[\]^~`@#$%&=<>\\]+/g, ' ')
+                  .replace(/\s+/g, ' ').trim())
+      .filter(l => l.length > 1)
+      .join(' ');
+  } catch(e) { return ''; }
+}
+
+// ── RENDER PAGE ──
+async function renderPage(pn) {
+  if (!pdfDoc) return;
+  try {
+    const page = await pdfDoc.getPage(pn);
+    const wrap = document.querySelector('.canvas-wrap');
+    const w    = wrap ? wrap.clientWidth - 4 : 380;
+    const base = page.getViewport({ scale: 1 });
+    const vp   = page.getViewport({ scale: Math.min(zoom, w / base.width) });
+    const c    = document.getElementById('pdfCanvas');
+    c.width    = vp.width;
+    c.height   = vp.height;
+    c.style.width = '100%';
+    await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+
+    document.getElementById('pgN').textContent = pn;
+    document.getElementById('badgePage').textContent = '📄 ' + pn + '/' + totPages;
+
+    // Build chunks from this page text
+    chunks   = buildChunks(pageTexts[pn] || '');
+    chunkIdx = 0;
+    buildWordSpans(pageTexts[pn] || '');
+
+    document.getElementById('nrWord').textContent = chunks[0] ? chunks[0].substring(0,80) : '(मजकूर नाही)';
+    document.getElementById('nrInfo').textContent = 'भाग 0/' + chunks.length + ' | पेज ' + pn;
+    document.getElementById('readFill').style.width = '0%';
+    document.getElementById('preloadLbl').textContent = '';
+    document.getElementById('preloadFill').style.width = '0%';
+
+    // Page progress in pgbar
+    const pct = totPages > 1 ? ((pn-1)/(totPages-1))*100 : 100;
+    document.querySelectorAll('.gal-item').forEach(el => {
+      el.classList.toggle('cur', parseInt(el.dataset.pg) === pn);
+    });
+  } catch(e) { console.error('Render:', e); }
+}
+
+// ── CHUNKS ──
+// Google TTS max reliable = 200 chars; we use 180 for safety
+const MAX_CHUNK = 180;
+
+function buildChunks(text) {
+  if (!text.trim()) return [];
+  const sents = text.match(/[^।\.!\?]+[।\.!\?]*/g) || [text];
+  const out   = [];
+  for (let s of sents) {
+    s = s.trim();
+    if (!s || s.length < 2) continue;
+    if (!/[a-zA-Z\u0900-\u097F]/.test(s)) continue; // skip pure symbols
+    if (s.length <= MAX_CHUNK) { out.push(s); continue; }
+    // Split on commas
+    const parts = s.split(/[,;:]+/);
+    let acc = '';
+    for (let p of parts) {
+      p = p.trim(); if (!p) continue;
+      const try_ = acc ? acc + ', ' + p : p;
+      if (try_.length <= MAX_CHUNK) { acc = try_; continue; }
+      if (acc) out.push(acc);
+      if (p.length <= MAX_CHUNK) { acc = p; }
+      else {
+        // Word split
+        let wc = '';
+        for (const w of p.split(/\s+/)) {
+          const tc = wc ? wc + ' ' + w : w;
+          if (tc.length <= MAX_CHUNK) { wc = tc; }
+          else { if (wc) out.push(wc); wc = w; }
+        }
+        acc = wc;
+      }
+    }
+    if (acc && /[a-zA-Z\u0900-\u097F]/.test(acc)) out.push(acc);
+  }
+  return out;
+}
+
+// ── WORD SPANS ──
+function buildWordSpans(text) {
+  const box = document.getElementById('textContent');
+  box.innerHTML = '';
+  if (!text) { box.textContent = '(मजकूर नाही)'; return; }
+  text.split(/(\s+)/).forEach(tok => {
+    if (!tok.trim()) { box.appendChild(document.createTextNode(tok)); return; }
+    const sp = document.createElement('span');
+    sp.className = 'w'; sp.textContent = tok;
+    box.appendChild(sp);
+  });
+}
+
+function highlightChunk(idx) {
+  const spans  = document.querySelectorAll('#textContent .w');
+  if (!spans.length) return;
+  const before = chunks.slice(0, idx).join(' ').length;
+  const len    = (chunks[idx] || '').length;
+  let pos = 0;
+  spans.forEach(sp => {
+    const end = pos + sp.textContent.length;
+    sp.className = end <= before ? 'w done' : pos < before+len+2 ? 'w now' : 'w';
+    pos += sp.textContent.length + 1;
+  });
+  if (document.getElementById('autoScroll').checked) {
+    const el = document.querySelector('.w.now');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+
+// ── GALLERY ──
+async function buildGallery() {
+  const grid = document.getElementById('galGrid');
+  grid.innerHTML = '';
+  for (let i = 1; i <= totPages; i++) {
+    try {
+      const pg = await pdfDoc.getPage(i);
+      const vp = pg.getViewport({ scale: .22 });
+      const c  = document.createElement('canvas');
+      c.width  = vp.width; c.height = vp.height;
+      await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+      const div     = document.createElement('div');
+      div.className = 'gal-item' + (i === curPage ? ' cur' : '');
+      div.dataset.pg = i;
+      div.onclick   = () => { doStop(); curPage = i; renderPage(i); };
+      div.innerHTML = `<img src="${c.toDataURL('image/jpeg',.6)}"><p>पेज ${i}</p>`;
+      grid.appendChild(div);
+    } catch(e) {}
+  }
+}
+
+// ── NAVIGATION ──
+window.prevPage = function() { if(pdfDoc && curPage > 1) { doStop(); curPage--; renderPage(curPage); } };
+window.nextPage = function() { if(pdfDoc && curPage < totPages) { doStop(); curPage++; renderPage(curPage); } };
+window.goToPage = function() {
+  const p = parseInt(document.getElementById('pageInput').value);
+  if (p >= 1 && p <= totPages) { doStop(); curPage = p; renderPage(p); }
+};
+window.zoomIn  = function() { zoom = Math.min(3, zoom+.2); if(pdfDoc) renderPage(curPage); };
+window.zoomOut = function() { zoom = Math.max(.5, zoom-.2); if(pdfDoc) renderPage(curPage); };
+
+// ── FILE INPUTS ──
+document.getElementById('uploadZone').addEventListener('click', () => document.getElementById('pdfInput').click());
+document.getElementById('pdfInput').addEventListener('change', e => { if (e.target.files[0]) loadPDF(e.target.files[0]); });
+document.getElementById('uploadZone').addEventListener('dragover', e => { e.preventDefault(); document.getElementById('uploadZone').classList.add('drag'); });
+document.getElementById('uploadZone').addEventListener('dragleave', () => document.getElementById('uploadZone').classList.remove('drag'));
+document.getElementById('uploadZone').addEventListener('drop', e => {
+  e.preventDefault(); document.getElementById('uploadZone').classList.remove('drag');
+  if (e.dataTransfer.files[0]) loadPDF(e.dataTransfer.files[0]);
+});
+
+// ── PAGE VISIBILITY ──
+// Android: resume audio on tab return
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && isReading && currentAudio && currentAudio.paused) {
+    currentAudio.play().catch(() => {
+      if (isReading) startPlayAt(chunkIdx);
+    });
+  }
+});
+
+// ── UTILS ──
+function setSt(n, msg) {
+  const el = document.getElementById('s' + n);
+  if (el) el.textContent = msg;
+}
+function showWarn(m) { const b = document.getElementById('infoWarn'); b.textContent = m; b.style.display = 'block'; }
+function showErr(m)  { const b = document.getElementById('infoErr');  b.textContent = m; b.style.display = 'block'; setTimeout(()=>b.style.display='none',7000); }
+function showOk(m)   { const b = document.getElementById('infoOk');   b.textContent = m; b.style.display = 'block'; setTimeout(()=>b.style.display='none',4000); }
+function showOv(s,m) { document.getElementById('ov').classList.toggle('show',s); if(m) document.getElementById('ovMsg').textContent = m; }
+
+let toastT;
+function toast(m) {
+  const el = document.getElementById('toast');
+  el.textContent = m; el.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(()=>el.classList.remove('show'),3000);
+}
+
+// ── INIT ──
+setSt(1, '🌐 Google TTS तयार');
+setSt(3, '⏹ थांबले');
+document.getElementById('tVoice').textContent = '🌐 Google Translate TTS';
+toast('🚀 Google TTS वाचक तयार!');
+
+window.addEventListener('beforeunload', () => {
+  if (currentAudio) { currentAudio.pause(); currentAudio.src = ''; }
+});
+
+})();
+</script>
+</body>
+</html>
